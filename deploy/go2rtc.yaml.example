@@ -1,0 +1,25 @@
+# /opt/home-core/go2rtc/go2rtc.yaml 示例
+# 1) 将 home-core「摄像头 → 媒体配置」导出的 YAML 粘贴/覆盖到 streams 段
+# 2) go2rtc 配置含明文 RTSP 凭据：目录权限 700，文件权限 600，属主与 go2rtc 进程一致
+# 3) 不要把 1984 / 8554 / 8555 直接暴露到公网
+
+log:
+  level: info
+
+api:
+  listen: "127.0.0.1:1984"
+
+rtsp:
+  listen: "127.0.0.1:8554"
+
+webrtc:
+  listen: ":8555/tcp"
+  candidates:
+    # 浏览器可达的中枢内网 / VPN 地址（不要填 127.0.0.1）
+    - 192.168.10.10:8555
+    # - 10.8.0.1:8555
+
+# 以下 streams 由 home-core 导出，示例：
+streams:
+  cam-1:
+    - 'rtsp://user:pass@192.168.20.50:554/stream1'

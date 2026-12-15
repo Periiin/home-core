@@ -1,0 +1,14 @@
+# /etc/mosquitto/aclfile
+# 账号请用 mosquitto_passwd -c /etc/mosquitto/passwd home-core 创建
+# 设备账号示例：username 使用设备标识（如 livingroom/light），或按实际 clientid 调整 pattern
+
+user home-core
+topic readwrite home/#
+
+# 设备只能上报自己的状态、订阅自己的指令（假设 MQTT username 等于设备标识）
+pattern write home/%u/state
+pattern read home/%u/set
+
+# 如设备 clientid 更可靠，可改为（注意 clientid 中的 / 是否被设备支持）：
+# pattern write home/%c/state
+# pattern read home/%c/set

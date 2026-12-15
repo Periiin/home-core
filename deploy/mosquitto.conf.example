@@ -1,0 +1,24 @@
+# /etc/mosquitto/conf.d/home-core.conf
+# 按实际网卡/VPN 地址调整监听地址；不要对公网开放 1883。
+# 设备接入方式二选一：
+#   1) 设备经 VPN 连到中枢的 VPN 地址（如 10.8.0.1:1883 或 Tailscale IP）
+#   2) 设备在独立 IoT VLAN，防火墙只允许 IoT 网段访问中枢 1883
+
+listener 1883 127.0.0.1
+# listener 1883 10.8.0.1
+# listener 1883 192.168.10.10
+
+allow_anonymous false
+password_file /etc/mosquitto/passwd
+acl_file /etc/mosquitto/aclfile
+
+persistence true
+persistence_location /var/lib/mosquitto/
+log_dest file /var/log/mosquitto/mosquitto.log
+log_type error
+log_type warning
+log_type notice
+
+# 连接限制，避免异常设备刷爆
+max_connections 200
+max_keepalive 120

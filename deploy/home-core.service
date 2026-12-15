@@ -1,0 +1,29 @@
+[Unit]
+Description=home-core smart home hub
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=homecore
+Group=homecore
+Environment="JAVA_OPTS=-Xms96m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai"
+EnvironmentFile=/opt/home-core/config/env
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/home-core/app.jar
+Restart=always
+RestartSec=5
+
+# 加固：不需要特权、只允许写数据目录
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/home-core/data
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

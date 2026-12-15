@@ -1,0 +1,56 @@
+server:
+  # 默认只监听本机，由 Nginx 在 VPN/内网侧暴露；直接内网访问可设 SERVER_ADDRESS=0.0.0.0
+  port: ${SERVER_PORT:8080}
+  address: ${SERVER_ADDRESS:127.0.0.1}
+
+spring:
+  application:
+    name: home-core
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:${APP_DB_PATH:./data/home-core.db}?journal_mode=WAL&busy_timeout=5000&foreign_keys=on&synchronous=NORMAL
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+      pool-name: home-core-pool
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  jackson:
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 86400
+  active-timeout: 28800
+  is-read-header: true
+  is-read-cookie: false
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
+
+app:
+  # 生产环境必须覆盖：openssl rand -base64 32
+  secret-key: ${APP_SECRET_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+  admin-init-password: ${APP_ADMIN_PASSWORD:admin123}
+  mqtt:
+    offline-after-seconds: ${MQTT_OFFLINE_AFTER_SECONDS:300}
+    reconnect-interval-ms: ${MQTT_RECONNECT_INTERVAL_MS:30000}
+  camera:
+    check-interval-ms: ${CAMERA_CHECK_INTERVAL_MS:60000}
+    connect-timeout-ms: ${CAMERA_CONNECT_TIMEOUT_MS:2000}
+
+logging:
+  level:
+    root: INFO
+    com.turtlewiki.homecore: INFO
