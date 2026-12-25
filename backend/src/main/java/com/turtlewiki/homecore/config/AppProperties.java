@@ -17,6 +17,7 @@ public class AppProperties {
 
     private Mqtt mqtt = new Mqtt();
     private Camera camera = new Camera();
+    private Xiaomi xiaomi = new Xiaomi();
 
     @Data
     public static class Mqtt {
@@ -32,5 +33,19 @@ public class AppProperties {
         private long checkIntervalMs = 60_000;
         /** TCP 探测超时（毫秒）。 */
         private int connectTimeoutMs = 2_000;
+    }
+
+    @Data
+    public static class Xiaomi {
+        /** miIO UDP 单次请求超时（毫秒）。 */
+        private int timeoutMs = 2_500;
+        /** 轮询调度检查间隔（毫秒）。 */
+        private long pollTickMs = 5_000;
+        /** 是否开启后台局域网自动发现。 */
+        private boolean discoveryEnabled = true;
+        /** 局域网自动发现间隔（毫秒）。 */
+        private long discoveryIntervalMs = 60_000;
+        /** 单次局域网广播发现等待响应时间（毫秒）。 */
+        private long discoveryTimeoutMs = 1_500;
     }
 }

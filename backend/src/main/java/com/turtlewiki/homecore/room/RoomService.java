@@ -8,6 +8,8 @@ import com.turtlewiki.homecore.camera.CameraMapper;
 import com.turtlewiki.homecore.common.BizException;
 import com.turtlewiki.homecore.device.Device;
 import com.turtlewiki.homecore.device.DeviceMapper;
+import com.turtlewiki.homecore.xiaomi.XiaomiDevice;
+import com.turtlewiki.homecore.xiaomi.XiaomiDeviceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ public class RoomService {
     private final RoomMapper roomMapper;
     private final DeviceMapper deviceMapper;
     private final CameraMapper cameraMapper;
+    private final XiaomiDeviceMapper xiaomiDeviceMapper;
     private final AuditService auditService;
 
     public List<RoomDtos.Response> list() {
@@ -73,8 +76,10 @@ public class RoomService {
         Room room = require(id);
         long devices = deviceMapper.selectCount(new LambdaQueryWrapper<Device>().eq(Device::getRoomId, id));
         long cameras = cameraMapper.selectCount(new LambdaQueryWrapper<Camera>().eq(Camera::getRoomId, id));
-        if (devices > 0 || cameras > 0) {
-            throw new BizException(409, "房间内仍有设备或摄像头，请先移出");
+        long xiaomiDevices = xiaomiDeviceMapper.selectCount(
+                new LambdaQueryWrapper<XiaomiDevice>().eq(XiaomiDevice::getRoomId, id));
+        if (devices > 0 || cameras > 0 || xiaomiDevices > 0) {
+            throw new BizException(409, "房间内仍有设备、摄像头或米家设备，请先移出");
         }
         roomMapper.deleteById(id);
         auditService.log("ROOM_DELETE", "ROOM", id, Map.of("name", room.getName()));

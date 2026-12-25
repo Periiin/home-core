@@ -86,6 +86,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowDown,
+  Cpu,
   Document,
   Expand,
   Fold,
@@ -110,7 +111,8 @@ const mainNav = [
   { label: '仪表盘', to: '/', icon: Odometer },
   { label: '设备', to: '/devices', icon: Monitor },
   { label: '摄像头', to: '/cameras', icon: VideoCamera },
-  { label: '场景', to: '/scenes', icon: MagicStick }
+  { label: '场景', to: '/scenes', icon: MagicStick },
+  { label: '米家设备', to: '/xiaomi', icon: Cpu }
 ]
 
 const adminNav = [

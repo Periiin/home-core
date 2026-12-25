@@ -49,6 +49,12 @@ app:
   camera:
     check-interval-ms: ${CAMERA_CHECK_INTERVAL_MS:60000}
     connect-timeout-ms: ${CAMERA_CONNECT_TIMEOUT_MS:2000}
+  xiaomi:
+    timeout-ms: ${XIAOMI_TIMEOUT_MS:2500}
+    poll-tick-ms: ${XIAOMI_POLL_TICK_MS:5000}
+    discovery-enabled: ${XIAOMI_DISCOVERY_ENABLED:true}
+    discovery-interval-ms: ${XIAOMI_DISCOVERY_INTERVAL_MS:60000}
+    discovery-timeout-ms: ${XIAOMI_DISCOVERY_TIMEOUT_MS:1500}
 
 logging:
   level:

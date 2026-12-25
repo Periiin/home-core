@@ -91,3 +91,39 @@ CREATE TABLE IF NOT EXISTS scene (
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS xiaomi_device (
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_id               INTEGER REFERENCES room(id),
+  name                  TEXT    NOT NULL,
+  model                 TEXT,
+  host                  TEXT    NOT NULL,
+  token_cipher          TEXT    NOT NULL,
+  did                   TEXT,
+  firmware              TEXT,
+  hardware              TEXT,
+  enabled               INTEGER NOT NULL DEFAULT 1,
+  poll_interval_seconds INTEGER NOT NULL DEFAULT 15,
+  online                INTEGER NOT NULL DEFAULT 0,
+  last_seen_at          INTEGER,
+  last_poll_at          INTEGER,
+  last_error            TEXT,
+  spec_model            TEXT,
+  spec_json             TEXT,
+  state_json            TEXT,
+  remark                TEXT,
+  created_at            INTEGER NOT NULL,
+  updated_at            INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_xiaomi_room ON xiaomi_device(room_id);
+
+CREATE TABLE IF NOT EXISTS xiaomi_credential (
+  did          TEXT PRIMARY KEY,                      -- 米家设备 did，用于局域网发现后匹配 token
+  name         TEXT,
+  model        TEXT,
+  mac          TEXT,
+  token_cipher TEXT NOT NULL,
+  last_ip      TEXT,
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);

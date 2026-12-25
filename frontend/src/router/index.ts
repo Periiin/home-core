@@ -39,6 +39,12 @@ const router = createRouter({
           meta: { title: '场景' }
         },
         {
+          path: 'xiaomi',
+          name: 'xiaomi',
+          component: () => import('@/views/xiaomi/XiaomiView.vue'),
+          meta: { title: '米家设备' }
+        },
+        {
           path: 'admin/users',
           name: 'users',
           component: () => import('@/views/admin/users/UserListView.vue'),

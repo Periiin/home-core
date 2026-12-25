@@ -226,3 +226,131 @@ export interface MqttStatus {
   topicPrefix: string
   error?: string
 }
+
+export interface XiaomiValueOption {
+  value: string | number | boolean
+  description?: string
+  label?: string
+}
+
+export interface XiaomiProperty {
+  siid: number
+  piid: number
+  slug?: string
+  name?: string
+  label?: string
+  format: string
+  access: string[]
+  unit?: string
+  valueRange?: number[]
+  valueList?: XiaomiValueOption[]
+}
+
+export interface XiaomiActionParam {
+  siid: number
+  piid: number
+  slug?: string
+  name?: string
+  label?: string
+  format: string
+  access?: string[]
+  unit?: string
+  valueRange?: number[]
+  valueList?: XiaomiValueOption[]
+}
+
+export interface XiaomiAction {
+  siid: number
+  aiid: number
+  slug?: string
+  name?: string
+  label?: string
+  inputs: XiaomiActionParam[]
+}
+
+export interface XiaomiService {
+  siid: number
+  slug?: string
+  name?: string
+  label?: string
+  properties: XiaomiProperty[]
+  actions: XiaomiAction[]
+}
+
+export interface XiaomiSpec {
+  model: string
+  specType: string
+  description?: string
+  services: XiaomiService[]
+}
+
+export interface XiaomiDevice {
+  id: number
+  roomId?: number
+  roomName?: string
+  name: string
+  model?: string
+  host: string
+  hasToken: boolean
+  did?: string
+  firmware?: string
+  hardware?: string
+  enabled: number
+  pollIntervalSeconds: number
+  online: number
+  lastSeenAt?: number
+  lastPollAt?: number
+  lastError?: string
+  specAvailable: boolean
+  state: Record<string, unknown>
+  remark?: string
+  createdAt?: number
+}
+
+export interface XiaomiDevicePayload {
+  roomId?: number | null
+  name: string
+  host: string
+  token?: string
+  model?: string
+  pollIntervalSeconds?: number
+  enabled?: boolean
+  remark?: string
+}
+
+export interface XiaomiOperationResponse {
+  ok: boolean
+  message: string
+  state: Record<string, unknown>
+  result?: unknown
+}
+
+export interface XiaomiRawResponse {
+  method: string
+  result: unknown
+}
+
+export interface XiaomiImportResponse {
+  total: number
+  created: number
+  updated: number
+  stored: number
+  skipped: number
+  errors: string[]
+}
+
+export interface XiaomiDiscoveredItem {
+  did: string
+  ip: string
+  known: boolean
+  name?: string
+  added: boolean
+}
+
+export interface XiaomiDiscoverResponse {
+  discovered: number
+  added: number
+  updated: number
+  unknown: number
+  items: XiaomiDiscoveredItem[]
+}

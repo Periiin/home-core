@@ -1,10 +1,12 @@
 # home-core
 
-自托管智能家居与摄像头管理平台：管理 MQTT 设备、场景联动与 RTSP 摄像头实时查看。
+自托管智能家居与摄像头管理平台：管理 MQTT 设备、米家（MIoT）设备、场景联动与 RTSP 摄像头实时查看。
 与 [frp-admin](../frp-admin) 同款技术栈与 Material 3 视觉风格。**仅设计为内网 / VPN 访问，请勿直接暴露到公网。**
 
 - 技术栈：Spring Boot 3.4.1（Java 17）+ MyBatis-Plus + SQLite（WAL）+ Sa-Token + Paho MQTT；Vue 3 + TypeScript + Vite + Element Plus + Pinia。
 - 设计文档：[docs/design.md](docs/design.md)
+
+> **部署位置建议**：`home-core`、Mosquitto、go2rtc 放在家庭内网的一台常开主机上（鱼缸 miIO、摄像头 RTSP、MQTT 设备都在局域网，延迟最低且断外网仍可用）；云服务器只保留 frp-admin 与 WireGuard/Tailscale 入口，用于远程访问。
 
 ## 已实现功能
 
@@ -12,6 +14,7 @@
 - **房间与设备**：房间管理；MQTT 设备 CRUD；按房间/分类/关键词筛选；设备在线状态；JSON 指令下发（`{prefix}/{identifier}/set`）；状态订阅（`.../state`）与超时离线判定。
 - **场景**：多设备动作组合、逐动作执行结果、审计。
 - **摄像头**：RTSP 配置（凭据 AES-GCM 加密）、内网/私有地址 SSRF 校验、手动 + 定时 TCP 可达性探测、go2rtc YAML 导出（`cam-{id}` 流）、内嵌 `stream.html` 实时画面。
+- **米家设备（MIoT）**：通过局域网 miIO UDP（54321）直连，不经过米家云；token AES-GCM 加密保存；自动识别型号并拉取 MIoT-Spec 缓存；属性读写、动作执行、原始调试台、定时轮询；支持小米鱼缸、智能插座等 MIoT 设备；支持 token 批量导入、后台局域网自动发现与自动添加/更新 IP。
 - **系统设置**：MQTT Broker / 用户名 / 密码（加密 + 掩码）/ 主题前缀；go2rtc 访问地址；保存后自动重连 MQTT。
 - **审计**：登录、设备控制、配置变更、媒体配置导出等全量记录，仅管理员可查。
 - **仪表盘**：设备/摄像头在线统计、MQTT 与媒体网关状态、设备速览控制、快捷场景、最近操作。
@@ -66,6 +69,11 @@ npm run dev
 | `MQTT_RECONNECT_INTERVAL_MS` | `30000` | MQTT 重连检查间隔 |
 | `CAMERA_CHECK_INTERVAL_MS` | `60000` | 摄像头定时探测间隔 |
 | `CAMERA_CONNECT_TIMEOUT_MS` | `2000` | 摄像头 TCP 探测超时 |
+| `XIAOMI_TIMEOUT_MS` | `2500` | miIO UDP 单次请求超时 |
+| `XIAOMI_POLL_TICK_MS` | `5000` | 米家设备轮询调度检查间隔 |
+| `XIAOMI_DISCOVERY_ENABLED` | `true` | 是否开启后台局域网自动发现 |
+| `XIAOMI_DISCOVERY_INTERVAL_MS` | `60000` | 局域网自动发现间隔 |
+| `XIAOMI_DISCOVERY_TIMEOUT_MS` | `1500` | 单次广播发现等待响应时间 |
 
 ## 构建
 
@@ -75,6 +83,8 @@ cd frontend && npm ci && npm run build      # frontend/dist/
 ```
 
 ## 生产部署（VPN / 内网单机）
+
+> 建议部署在家庭内网主机：`home-core`、Mosquitto、go2rtc 同机；云服务器只做 VPN / frp 入口。鱼缸等米家设备必须与 `home-core` 处于可直连的同一局域网 / VPN 网段。
 
 以下示例目录为 `/opt/home-core`，域名 `home.turtlewiki.com`，媒体域名 `media.turtlewiki.com`，请按实际修改。
 
@@ -195,19 +205,59 @@ sqlite3 /opt/home-core/data/home-core.db ".backup '/opt/home-core/data/backup-$(
 
 管理员在「场景」中把多个设备指令组合起来（最多 20 个动作），任意登录用户可点击执行；结果会逐个动作显示成功/失败原因。
 
+### 米家设备（MIoT）
+
+**推荐流程：导入一次 token + 自动发现**
+
+1. 准备：设备连接 2.4G WiFi，与 `home-core` 主机在同一局域网 / VLAN 路由可达；路由器给设备固定 IP；米家 App 中如有「局域网控制 / 局域网通信协议」开关请打开。
+2. 获取 token：用 `Xiaomi-cloud-tokens-extractor` 登录一次小米账号，例如 `python token_extractor.py -o tokens.json`（也可用 `python-miio`）；导出的 JSON 或控制台文本包含 `NAME / ID / IP / TOKEN / MODEL`。
+3. 在「米家设备」页点「导入设备」，粘贴导出内容（支持 token-extractor 的 JSON 文件内容、控制台文本块或 JSONL）：
+   - 平台按设备 ID 把 token 加密存入 `xiaomi_credential`；
+   - 带有效内网 IP 的设备会立即创建；
+   - 没有 IP 的设备只保存 token，等待局域网发现。
+4. 后台每 60 秒（`XIAOMI_DISCOVERY_INTERVAL_MS`）发 UDP 54321 广播发现局域网设备：
+   - 用设备 ID（did）匹配 token 库，自动添加新设备、更新已有设备 IP / token；
+   - 未知设备（token 库没有）会在手动「扫描局域网」结果中显示为「未知 token」，导入 token 后自动添加；
+   - 少数设备 hello 响应携带 token 时会先验证再自动入库。
+5. 设备自动添加后首次刷新会通过 `miIO.info` 识别型号并拉取 MIoT-Spec（需要服务器能访问 `miot-spec.org`，之后缓存在本地 SQLite）。
+
+**手动添加（备用）**
+
+也可以点「添加设备」直接填 IP + token；之后点「刷新数据」自动识别型号并生成属性表。
+
+**调试**
+
+点击设备「调试」：
+
+- **属性调试**：查看当前属性值，按 Spec 自动渲染开关 / 下拉 / 数字输入 / 文本并写入；只读属性标为只读。
+- **动作**：如鱼缸「喂食（1–3 份）」「切换灯光模式」「重置滤芯」、插座「开关状态切换」等。
+- **原始调试（仅管理员）**：直接发送 `get_properties` / `set_properties` / `action` / `miIO.info` 等 miIO JSON 请求并查看原始响应。
+
+说明：
+
+- 小米鱼缸常见型号（如 `xiaomi.fishbowl.m200`、`hfjh.fishbowl.m100`）和常见智能插座（如 `cuco.plug.cp1m`、`chuangmi.plug.v3`）已在 MIoT-Spec 中收录；不同型号的属性和动作自动适配，不需要为每个设备写模块。
+- 当前为纯 Java 实现的本地 miIO 客户端，不引入 Python 服务或 Home Assistant，符合单体与 2C2G 约束。
+- 少数新固件可能限制本地控制或仅支持云端；若刷新超时且 token/IP 均正确，优先检查局域网控制开关与设备固件。
+- 局域网发现依赖设备响应 UDP 广播；如果路由器开启 AP 隔离或设备在另一网段，可能无法自动发现，可手动填 IP 或检查 VLAN 互通。
+
 ## 安全清单
 
 - [ ] `APP_SECRET_KEY` 已覆盖为随机 32 字节 Base64，未提交到仓库；`config/env` 权限 640/600。
 - [ ] 初始管理员密码已修改；按需为家人创建 `USER` 账号。
-- [ ] 仅 VPN / 内网可访问 Nginx；后端 8080、MQTT 1883、go2rtc 1984/8555 未暴露公网。
+- [ ] 仅 VPN / 内网可访问 Nginx；后端 8080、MQTT 1883、go2rtc 1984/8555、miIO UDP 54321 未暴露公网。
 - [ ] Mosquitto 已关闭匿名并配置 ACL；设备账号最小权限。
 - [ ] 摄像头在独立 VLAN，RTSP 凭据已加密存储，默认密码已改。
+- [ ] 米家设备 token 仅在 Web 表单 / 导入内容中填写，AES-GCM 加密存储；原始调试仅管理员可用并写审计。
+- [ ] 局域网自动发现仅接受内网/私有地址的响应；miIO UDP 54321 不对公网开放。
 - [ ] Nginx 配置了 TLS、HSTS、CSP（`frame-src` 仅媒体源）与来源网段限制。
 - [ ] 定期备份 SQLite 与 `APP_SECRET_KEY`；关注依赖安全更新。
 
 ## 已知限制（首版）
 
 - 摄像头实时画面依赖 go2rtc 内置 `stream.html`，平台不做流级鉴权；安全边界依赖 VPN / 内网，需进一步加强时在 Nginx 层加鉴权或限制来源。
+- 米家设备走本地 miIO，要求 `home-core` 主机与设备同局域网 / 可路由；如果部署在云服务器则无法直连，需要家庭边缘代理（暂未实现）。首次拉取 MIoT-Spec 需要外网访问 `miot-spec.org`，失败时无法自动生成属性表，但已有缓存和原始调试仍可用。
+- 米家自动发现需要先有 token 来源（导入 token 导出内容）；新款设备本地 hello 不会返回 token，纯“连上网就自动控制”在没有小米账号绑定（方案 B）的情况下无法实现。局域网广播也可能被 AP 隔离 / 多网段阻断。
+- 米家设备目前独立在「米家设备」页调试与轮询，尚未接入现有场景动作与仪表盘统一设备列表（P1）。
 - 首版不支持自动化规则、定时任务、录像回放、云台控制、ONVIF 发现、WebSocket 实时推送，详见 [docs/design.md](docs/design.md) 的演进路线。
 - 摄像头 TCP 可达性只代表端口可连接，不代表视频流正常。
 - 登录失败计数在内存中，重启后清零。

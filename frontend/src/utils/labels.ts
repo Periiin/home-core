@@ -35,6 +35,16 @@ const actionLabels: Record<string, string> = {
   SCENE_UPDATE: '更新场景',
   SCENE_DELETE: '删除场景',
   SCENE_RUN: '执行场景',
+  XIAOMI_CREATE: '添加米家设备',
+  XIAOMI_UPDATE: '更新米家设备',
+  XIAOMI_DELETE: '删除米家设备',
+  XIAOMI_PROPERTY_SET: '写入米家属性',
+  XIAOMI_ACTION: '执行米家动作',
+  XIAOMI_RAW: '米家原始调试',
+  XIAOMI_IMPORT: '批量导入米家设备',
+  XIAOMI_IMPORT_ADD: '导入创建米家设备',
+  XIAOMI_AUTO_ADD: '自动发现米家设备',
+  XIAOMI_AUTO_UPDATE: '自动更新米家设备',
   SETTINGS_UPDATE: '修改系统设置'
 }
 
@@ -48,6 +58,7 @@ const targetLabels: Record<string, string> = {
   DEVICE: '设备',
   CAMERA: '摄像头',
   SCENE: '场景',
+  XIAOMI: '米家设备',
   SETTINGS: '系统设置'
 }
 
